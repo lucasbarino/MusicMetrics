@@ -50,11 +50,16 @@ def carregar_musicas(url):
                 streams = colunas[1].get_text(strip=True)
                 daily = colunas[2].get_text(strip=True)
 
-                musicas.append([musica, streams, daily])
+                if musica.startswith("*"):
+                    tipo = "Participação"
+                    musica = musica[1:].strip()
+                else:
+                    tipo = "Principal"
 
+                musicas.append([musica, streams, daily, tipo])
     df = pd.DataFrame(
         musicas,
-        columns=["Musica", "Streams", "Daily"]
+        columns=["Musica", "Streams", "Daily", "Tipo"]
     )
 
     for coluna in ["Streams", "Daily"]:
