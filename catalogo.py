@@ -2,27 +2,38 @@
 import requests
 import pandas as pd
 import re
+import time
 from bs4 import BeautifulSoup
 from urllib.parse import urljoin
 
 
+
 def carregar_artistas():
-    url = "https://kworb.net/spotify/artists.html"
+    urls = ["https://kworb.net/spotify/artists.html",
+            "https://kworb.net/spotify/listeners.html"]
 
-    resposta = requests.get(url, timeout=30)
-    resposta.raise_for_status()
-    resposta.encoding = "utf-8"
-
-    soup = BeautifulSoup(resposta.text, "html.parser")
+    for i in range(2, 12):
+        urls.append(f"https://kworb.net/spotify/listeners{i}.html")
 
     artistas = {}
 
-    for link in soup.select("table a[href]"):
-        endereco = link["href"]
+    for url in urls:
+        print("Carregando:", url)
 
-        if endereco.endswith("_songs.html"):
-            nome = link.get_text(strip=True)
-            artistas[urljoin(url, endereco)] = nome
+        resposta = requests.get(url, timeout=30)
+        resposta.raise_for_status()
+        resposta.encoding = "utf-8"
+
+        soup = BeautifulSoup(resposta.text, "html.parser")
+
+        for link in soup.select("table a[href]"):
+            endereco = link["href"]
+
+            if endereco.endswith("_songs.html"):
+                nome = link.get_text(strip=True)
+                artistas[urljoin(url, endereco)] = nome
+
+        time.sleep(2)
 
     return artistas
 
