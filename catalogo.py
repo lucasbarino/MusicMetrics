@@ -1,0 +1,100 @@
+
+import requests
+import pandas as pd
+from bs4 import BeautifulSoup
+from urllib.parse import urljoin
+
+
+def carregar_artistas():
+    url = "https://kworb.net/spotify/artists.html"
+
+    resposta = requests.get(url, timeout=30)
+    resposta.raise_for_status()
+    resposta.encoding = "utf-8"
+
+    soup = BeautifulSoup(resposta.text, "html.parser")
+
+    artistas = {}
+
+    for link in soup.select("table a[href]"):
+        endereco = link["href"]
+
+        if endereco.endswith("_songs.html"):
+            nome = link.get_text(strip=True)
+            artistas[urljoin(url, endereco)] = nome
+
+    return artistas
+
+
+def carregar_musicas(url):
+    resposta = requests.get(url, timeout=30)
+    resposta.raise_for_status()
+    resposta.encoding = "utf-8"
+
+    soup = BeautifulSoup(resposta.text, "html.parser")
+
+    musicas = []
+
+    for tabela in soup.find_all("table"):
+        cabecalho = [th.get_text(strip=True)
+                     for th in tabela.find_all("th")]
+
+        if "Song Title" not in cabecalho:
+            continue
+
+        for linha in tabela.find_all("tr"):
+            colunas = linha.find_all("td")
+
+            if len(colunas) == 3:
+                musica = colunas[0].get_text(strip=True)
+                streams = colunas[1].get_text(strip=True)
+                daily = colunas[2].get_text(strip=True)
+
+                musicas.append([musica, streams, daily])
+
+    df = pd.DataFrame(
+        musicas,
+        columns=["Musica", "Streams", "Daily"]
+    )
+
+    for coluna in ["Streams", "Daily"]:
+        df[coluna] = pd.to_numeric(
+            df[coluna].str.replace(",", ""),
+            errors="coerce"
+        ).astype("Int64")
+
+    return df
+
+
+artistas = carregar_artistas()
+
+print("Artistas encontrados:", len(artistas))
+
+pesquisa = input("Pesquise um artista: ").strip()
+
+resultados = [
+    (url, nome)
+    for url, nome in artistas.items()
+    if pesquisa and pesquisa.casefold() in nome.casefold()
+]
+
+if not resultados:
+    print("Nenhum artista encontrado.")
+
+else:
+    for i, (url, nome) in enumerate(resultados, 1):
+        print(i, "-", nome)
+
+    escolha = int(input("Escolha o artista: "))
+
+    if 1 <= escolha <= len(resultados):
+        url, nome = resultados[escolha - 1]
+
+        df = carregar_musicas(url)
+
+        print("\nArtista:", nome)
+        print("Musicas encontradas:", len(df))
+        print(df.head(20).to_string(index=False))
+
+    else:
+        print("Opcao invalida.")
