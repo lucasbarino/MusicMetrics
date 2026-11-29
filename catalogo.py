@@ -108,6 +108,11 @@ def carregar_musicas(url):
             errors="coerce"
         ).astype("Int64")
 
+    df["Duplicada"] = df.duplicated(
+        subset=["Musica"],
+        keep=False
+    )
+    
     return df
 
 
