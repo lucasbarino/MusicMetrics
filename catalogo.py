@@ -1,6 +1,7 @@
 
 import requests
 import pandas as pd
+import re
 from bs4 import BeautifulSoup
 from urllib.parse import urljoin
 
@@ -34,6 +35,14 @@ def carregar_musicas(url):
     soup = BeautifulSoup(resposta.text, "html.parser")
 
     musicas = []
+
+    data = re.search(r"Last updated:\s*(\d{4}/\d{2}/\d{2})", soup.get_text(" "))
+
+    if data:
+        print("Última atualização:", data.group(1))
+    else:
+        print("Data de atualização indisponível")
+
 
     for tabela in soup.find_all("table"):
         cabecalho = [th.get_text(strip=True)
