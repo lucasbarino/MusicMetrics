@@ -2,13 +2,15 @@
 import requests
 import pandas as pd
 import re
+import json
+from pathlib import Path
 import time
 from bs4 import BeautifulSoup
 from urllib.parse import urljoin
 
 
 
-def carregar_artistas():
+def baixar_artistas():
     urls = ["https://kworb.net/spotify/artists.html",
             "https://kworb.net/spotify/listeners.html"]
 
@@ -34,6 +36,24 @@ def carregar_artistas():
                 artistas[urljoin(url, endereco)] = nome
 
         time.sleep(2)
+
+    return artistas
+
+def carregar_artistas():
+    arquivo = Path(__file__).with_name("catalogo_cache.json")
+
+    if arquivo.exists():
+        idade = time.time() - arquivo.stat().st_mtime
+
+        if idade < 86400:
+            with open(arquivo, "r", encoding="utf-8") as f:
+                print("Carregando catálogo salvo...")
+                return json.load(f)
+
+    artistas = baixar_artistas()
+
+    with open(arquivo, "w", encoding="utf-8") as f:
+        json.dump(artistas, f, ensure_ascii=False)
 
     return artistas
 
