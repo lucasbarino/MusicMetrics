@@ -94,11 +94,23 @@ def carregar_musicas(url):
                 else:
                     tipo = "Principal"
 
-                musicas.append([musica, streams, daily, tipo])
+                link = colunas[0].find("a", href=True)
+                id_musica = None
+
+                if link:
+                    id_encontrado = re.search(
+                        r"/track/([a-zA-Z0-9]{22})",
+                        link["href"]
+                    )
+
+                    if id_encontrado:
+                        id_musica = id_encontrado.group(1)
+
+                musicas.append([musica, streams, daily, tipo, id_musica])
 
     df = pd.DataFrame(
         musicas,
-        columns=["Musica", "Streams", "Daily", "Tipo"]
+        columns=["Musica", "Streams", "Daily", "Tipo", "ID"]
     )
 
     for coluna in ["Streams", "Daily"]:
