@@ -1,4 +1,3 @@
-
 import requests
 import pandas as pd
 import re
@@ -7,7 +6,6 @@ from pathlib import Path
 import time
 from bs4 import BeautifulSoup
 from urllib.parse import urljoin
-
 
 
 def baixar_artistas():
@@ -39,6 +37,7 @@ def baixar_artistas():
 
     return artistas
 
+
 def carregar_artistas():
     arquivo = Path(__file__).with_name("catalogo_cache.json")
 
@@ -64,16 +63,15 @@ def carregar_musicas(url):
     resposta.encoding = "utf-8"
 
     soup = BeautifulSoup(resposta.text, "html.parser")
-
     musicas = []
 
     data = re.search(r"Last updated:\s*(\d{4}/\d{2}/\d{2})", soup.get_text(" "))
+    atualizacao = data.group(1) if data else None
 
     if data:
-        print("Última atualização:", data.group(1))
+        print("Última atualização:", atualizacao)
     else:
         print("Data de atualização indisponível")
-
 
     for tabela in soup.find_all("table"):
         cabecalho = [th.get_text(strip=True)
@@ -97,6 +95,7 @@ def carregar_musicas(url):
                     tipo = "Principal"
 
                 musicas.append([musica, streams, daily, tipo])
+
     df = pd.DataFrame(
         musicas,
         columns=["Musica", "Streams", "Daily", "Tipo"]
@@ -108,43 +107,37 @@ def carregar_musicas(url):
             errors="coerce"
         ).astype("Int64")
 
-    df["Duplicada"] = df.duplicated(
-        subset=["Musica"],
-        keep=False
-    )
-    
+    df["Duplicada"] = df.duplicated(subset=["Musica"], keep=False)
+    df.attrs["atualizacao"] = atualizacao
+
     return df
 
 
-artistas = carregar_artistas()
+if __name__ == "__main__":
+    artistas = carregar_artistas()
 
-print("Artistas encontrados:", len(artistas))
+    print("Artistas encontrados:", len(artistas))
+    pesquisa = input("Pesquise um artista: ").strip()
 
-pesquisa = input("Pesquise um artista: ").strip()
+    resultados = [
+        (url, nome)
+        for url, nome in artistas.items()
+        if pesquisa and pesquisa.casefold() in nome.casefold()
+    ]
 
-resultados = [
-    (url, nome)
-    for url, nome in artistas.items()
-    if pesquisa and pesquisa.casefold() in nome.casefold()
-]
-
-if not resultados:
-    print("Nenhum artista encontrado.")
-
-else:
-    for i, (url, nome) in enumerate(resultados, 1):
-        print(i, "-", nome)
-
-    escolha = int(input("Escolha o artista: "))
-
-    if 1 <= escolha <= len(resultados):
-        url, nome = resultados[escolha - 1]
-
-        df = carregar_musicas(url)
-
-        print("\nArtista:", nome)
-        print("Musicas encontradas:", len(df))
-        print(df.head(20).to_string(index=False))
-
+    if not resultados:
+        print("Nenhum artista encontrado.")
     else:
-        print("Opcao invalida.")
+        for i, (url, nome) in enumerate(resultados, 1):
+            print(i, "-", nome)
+
+        escolha = int(input("Escolha o artista: "))
+
+        if 1 <= escolha <= len(resultados):
+            url, nome = resultados[escolha - 1]
+            df = carregar_musicas(url)
+            print("\nArtista:", nome)
+            print("Musicas encontradas:", len(df))
+            print(df.head(20).to_string(index=False))
+        else:
+            print("Opcao invalida.")
